@@ -22,7 +22,11 @@
         </div>
     </x-slot>
 
-    <div class="py-8">
+    <div x-data="{
+            isEditOpen: false,
+            editDoc: { id: '', title: '', category: '', type: 'folder', drive_url: '', access_note: '', description: '' }
+         }"
+         class="py-8">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
             {{-- Notifikasi Sukses --}}
@@ -193,8 +197,25 @@
                                     Oleh {{ $doc->uploader->name ?? 'Admin' }}
                                 </span>
 
-                                <div class="flex items-center gap-2">
+                                <div class="flex items-center gap-1.5">
                                     @if(auth()->user()->role === 'admin')
+                                        <button type="button"
+                                                @click="
+                                                    editDoc = {{ Js::from([
+                                                        'id' => $doc->id,
+                                                        'title' => $doc->title,
+                                                        'category' => $doc->category,
+                                                        'type' => $doc->type ?? 'folder',
+                                                        'drive_url' => $doc->drive_url,
+                                                        'access_note' => $doc->access_note ?? 'Semua Pengurus',
+                                                        'description' => $doc->description ?? '',
+                                                    ]) }};
+                                                    isEditOpen = true;
+                                                "
+                                                class="px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#082454] hover:bg-blue-50 transition">
+                                            Edit
+                                        </button>
+
                                         <form action="{{ route('documents.destroy', $doc) }}" method="POST"
                                               onsubmit="return confirm('Hapus tautan dokumen ini dari portal?')">
                                             @csrf
@@ -214,6 +235,82 @@
                             </div>
                         </div>
                     @endforeach
+                </div>
+            @endif
+
+            {{-- Modal Edit Tautan Google Drive --}}
+            @if(auth()->user()->role === 'admin')
+                <div x-show="isEditOpen" style="display: none;"
+                     class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 px-4">
+                    <div @click.away="isEditOpen = false" class="bg-white w-full max-w-lg rounded-2xl border border-slate-200 p-6 shadow-xl">
+                        <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                            <h3 class="font-bold text-lg text-[#082454]">Edit Tautan Google Drive</h3>
+                            <button type="button" @click="isEditOpen = false" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+                        </div>
+
+                        <form x-bind:action="'/documents/' + editDoc.id" method="POST" class="mt-4 space-y-4">
+                            @csrf
+                            @method('PUT')
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Judul Dokumen / Folder *</label>
+                                <input type="text" name="title" x-model="editDoc.title" required
+                                       class="w-full rounded-lg border-slate-300 text-sm focus:border-[#082454] focus:ring-[#082454]">
+                            </div>
+
+                            <div class="grid sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Kategori Program / Divisi *</label>
+                                    <select name="category" x-model="editDoc.category" required
+                                            class="w-full rounded-lg border-slate-300 text-sm focus:border-[#082454] focus:ring-[#082454]">
+                                        @foreach($categories as $category)
+                                            <option value="{{ $category }}">{{ $category }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Jenis Tautan *</label>
+                                    <select name="type" x-model="editDoc.type" required
+                                            class="w-full rounded-lg border-slate-300 text-sm focus:border-[#082454] focus:ring-[#082454]">
+                                        <option value="folder">Folder Google Drive</option>
+                                        <option value="file">File Tunggal (PDF / Docs / Sheet)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="grid sm:grid-cols-3 gap-4">
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">URL Google Drive *</label>
+                                    <input type="url" name="drive_url" x-model="editDoc.drive_url" required
+                                           class="w-full rounded-lg border-slate-300 text-sm focus:border-[#082454] focus:ring-[#082454]">
+                                </div>
+
+                                <div>
+                                    <label class="block text-xs font-semibold text-slate-700 mb-1">Keterangan Akses</label>
+                                    <input type="text" name="access_note" x-model="editDoc.access_note"
+                                           class="w-full rounded-lg border-slate-300 text-sm focus:border-[#082454] focus:ring-[#082454]">
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-700 mb-1">Deskripsi Singkat (Opsional)</label>
+                                <textarea name="description" rows="2" x-model="editDoc.description"
+                                          class="w-full rounded-lg border-slate-300 text-sm focus:border-[#082454] focus:ring-[#082454]"></textarea>
+                            </div>
+
+                            <div class="pt-2 flex justify-end gap-3">
+                                <button type="button" @click="isEditOpen = false"
+                                        class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                                    Batal
+                                </button>
+                                <button type="submit"
+                                        class="px-5 py-2 rounded-lg bg-[#082454] text-white text-sm font-semibold hover:bg-[#0d357a]">
+                                    Simpan Perubahan
+                                </button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
             @endif
 

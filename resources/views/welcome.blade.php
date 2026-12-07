@@ -4,6 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DGROW — Digital Growth Community</title>
+    <meta name="description" content="DGROW (Digital Growth) Community merupakan komunitas pengembangan generasi muda yang berfokus pada peningkatan soft skill dan hard skill secara edukatif, interaktif, dan kolaboratif.">
+
+    {{-- Favicon --}}
+    <link rel="icon" type="image/png" href="{{ asset('images/Logo-Navy.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/Logo-Navy.png') }}">
+
+    {{-- Open Graph / Preview Link saat dibagikan ke WhatsApp & Sosial Media --}}
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="{{ url('/') }}">
+    <meta property="og:title" content="DGROW — Digital Growth Community">
+    <meta property="og:description" content="Ruang Tumbuh Generasi Muda yang Kompeten, Kreatif, & Adaptif. Terbuka untuk kolaborasi workshop sekolah, forum remaja, dan mitra institusi.">
+    <meta property="og:image" content="{{ asset('images/Logo-Navy.png') }}">
+
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="bg-white text-slate-800 antialiased">
@@ -27,7 +40,7 @@
     </style>
 
     @php
-        $tickerItems = $announcements->isNotEmpty()
+        $tickerItems = (isset($announcements) && $announcements->isNotEmpty())
             ? $announcements
             : collect([
                 (object)['content' => 'Selamat datang di DGROW (Digital Growth) Community — Ruang Tumbuh Generasi Muda yang Kompeten, Kreatif, & Adaptif.', 'link_url' => null],
@@ -65,31 +78,77 @@
             </div>
         </div>
     </div>
-    {{-- Navbar --}}
-    <header class="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-100">
-    <div class="max-w-6xl mx-auto px-6 h-20 flex items-center justify-between">
-        <a href="{{ route('home') }}" class="flex items-center gap-3 shrink-0">
-            <img src="{{ asset('images/Logo-Navy.png') }}"
-                 alt="DGROW Logo"
-                 style="height: 100px; width: auto;"
-                 class="mix-blend-multiply">
-        </a>
 
-            <nav class="hidden md:flex items-center gap-7 text-sm font-medium text-slate-600">
+    {{-- Navbar (Desktop + Mobile Dropdown) --}}
+    <header x-data="{ mobileOpen: false }" class="sticky top-0 z-50 bg-white/95 backdrop-blur border-b border-slate-100">
+        <div class="max-w-6xl mx-auto px-6 h-20 flex items-center justify-between">
+            <a href="{{ route('home') }}" class="flex items-center gap-3 shrink-0">
+                <img src="{{ asset('images/Logo-Navy.png') }}"
+                     alt="DGROW Logo"
+                     style="height: 100px; width: auto;"
+                     class="mix-blend-multiply">
+            </a>
+
+            {{-- Desktop Menu --}}
+            <nav class="hidden md:flex items-center gap-6 text-sm font-medium text-slate-600">
                 <a href="#tentang" class="hover:text-[#082454] transition">Tentang</a>
                 <a href="#visi-misi" class="hover:text-[#082454] transition">Visi & Misi</a>
                 <a href="#program" class="hover:text-[#082454] transition">Program</a>
+                @if(isset($activities) && $activities->isNotEmpty())
+                    <a href="#kegiatan" class="hover:text-[#082454] transition">Kegiatan</a>
+                @endif
                 <a href="#kolaborasi" class="hover:text-[#082454] transition">Kolaborasi</a>
                 <a href="#tim" class="hover:text-[#082454] transition">Tim Kami</a>
+                @if(isset($recruitment) && $recruitment->is_open)
+                    <a href="#recruitment" class="text-[#082454] font-semibold hover:underline">Rekrutmen</a>
+                @endif
             </nav>
 
-            <div>
+            {{-- Desktop Action Button --}}
+            <div class="hidden md:block">
                 @auth
                     <a href="{{ route('dashboard') }}" class="inline-flex items-center px-4 py-2 rounded-lg bg-[#082454] text-white text-sm font-medium hover:bg-[#0d357a] transition">
                         Portal Dokumen
                     </a>
                 @else
                     <a href="{{ route('login') }}" class="inline-flex items-center px-4 py-2 rounded-lg bg-[#082454] text-white text-sm font-medium hover:bg-[#0d357a] transition">
+                        Login Pengurus
+                    </a>
+                @endauth
+            </div>
+
+            {{-- Mobile Hamburger Button --}}
+            <button type="button" @click="mobileOpen = !mobileOpen" aria-label="Buka Menu"
+                    class="md:hidden p-2 rounded-lg text-slate-700 hover:bg-slate-100 transition">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path x-show="!mobileOpen" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                    <path x-show="mobileOpen" style="display: none;" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                </svg>
+            </button>
+        </div>
+
+        {{-- Mobile Dropdown Panel --}}
+        <div x-show="mobileOpen" style="display: none;" @click.away="mobileOpen = false"
+             class="md:hidden bg-white border-b border-slate-200 px-6 py-4 space-y-3 shadow-sm">
+            <a href="#tentang" @click="mobileOpen = false" class="block py-1 text-sm font-medium text-slate-700 hover:text-[#082454]">Tentang</a>
+            <a href="#visi-misi" @click="mobileOpen = false" class="block py-1 text-sm font-medium text-slate-700 hover:text-[#082454]">Visi & Misi</a>
+            <a href="#program" @click="mobileOpen = false" class="block py-1 text-sm font-medium text-slate-700 hover:text-[#082454]">Program</a>
+            @if(isset($activities) && $activities->isNotEmpty())
+                <a href="#kegiatan" @click="mobileOpen = false" class="block py-1 text-sm font-medium text-slate-700 hover:text-[#082454]">Kegiatan</a>
+            @endif
+            <a href="#kolaborasi" @click="mobileOpen = false" class="block py-1 text-sm font-medium text-slate-700 hover:text-[#082454]">Kolaborasi</a>
+            <a href="#tim" @click="mobileOpen = false" class="block py-1 text-sm font-medium text-slate-700 hover:text-[#082454]">Tim Kami</a>
+            @if(isset($recruitment) && $recruitment->is_open)
+                <a href="#recruitment" @click="mobileOpen = false" class="block py-1 text-sm font-bold text-[#082454]">Open Recruitment</a>
+            @endif
+
+            <div class="pt-3 border-t border-slate-100">
+                @auth
+                    <a href="{{ route('dashboard') }}" class="block w-full text-center px-4 py-2.5 rounded-lg bg-[#082454] text-white text-sm font-semibold">
+                        Portal Dokumen
+                    </a>
+                @else
+                    <a href="{{ route('login') }}" class="block w-full text-center px-4 py-2.5 rounded-lg bg-[#082454] text-white text-sm font-semibold">
                         Login Pengurus
                     </a>
                 @endauth
@@ -196,7 +255,7 @@
     </section>
 
     {{-- Our Activities (Otomatis muncul setelah ada data kegiatan di dashboard) --}}
-    @if($activities->isNotEmpty())
+    @if(isset($activities) && $activities->isNotEmpty())
         <section id="kegiatan" class="py-20 bg-white border-t border-slate-100">
             <div class="max-w-6xl mx-auto px-6">
                 <div class="max-w-2xl">
@@ -327,7 +386,7 @@
     </section>
 
     {{-- Open Recruitment (Tampil hanya saat status dibuka di dashboard Admin) --}}
-    @if($recruitment && $recruitment->is_open)
+    @if(isset($recruitment) && $recruitment->is_open)
         <section id="recruitment" class="py-20 bg-white border-t border-slate-100">
             <div class="max-w-6xl mx-auto px-6">
                 <div class="rounded-3xl border border-slate-200 bg-slate-50/70 p-8 md:p-12">
@@ -408,77 +467,86 @@
     @endif
 
     {{-- Footer --}}
-   <footer class="bg-[#082454] text-white pt-14 pb-8 border-t border-blue-900/50">
-    <div class="max-w-6xl mx-auto px-6">
-        <div class="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-white/15">
-            
-            {{-- Kolom 1: Brand & Deskripsi --}}
-            <div class="md:col-span-5 space-y-4">
-                <a href="{{ route('home') }}" class="inline-block">
-                    <img src="{{ asset('images/Logo-White.png') }}"
-                         alt="DGROW Logo"
-                         style="height: 180px; width: auto;">
-                </a>
-                <p class="text-sm text-blue-100/90 leading-relaxed max-w-sm">
-                    <strong class="text-white">DGROW (Digital Growth) Community</strong> — Ruang pertumbuhan generasi muda yang adaptif, inovatif, dan kolaboratif melalui program edukatif serta pengembangan <em>soft skill</em> maupun <em>hard skill</em>.
-                </p>
+    <footer class="bg-[#082454] text-white pt-14 pb-8 border-t border-blue-900/50">
+        <div class="max-w-6xl mx-auto px-6">
+            <div class="grid grid-cols-1 md:grid-cols-12 gap-10 pb-10 border-b border-white/15">
+                
+                {{-- Kolom 1: Brand & Deskripsi --}}
+                <div class="md:col-span-5 space-y-4">
+                    <a href="{{ route('home') }}" class="inline-block">
+                        <img src="{{ asset('images/Logo-White.png') }}"
+                             alt="DGROW Logo"
+                             style="height: 180px; width: auto;">
+                    </a>
+                    <p class="text-sm text-blue-100/90 leading-relaxed max-w-sm">
+                        <strong class="text-white">DGROW (Digital Growth) Community</strong> — Ruang pertumbuhan generasi muda yang adaptif, inovatif, dan kolaboratif melalui program edukatif serta pengembangan <em>soft skill</em> maupun <em>hard skill</em>.
+                    </p>
+                </div>
+
+                {{-- Kolom 2: Navigasi --}}
+                <div class="md:col-span-2 space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-blue-200">Navigasi</h4>
+                    <ul class="space-y-2.5 text-sm text-blue-100">
+                        <li><a href="#tentang" class="hover:text-white transition">Tentang Kami</a></li>
+                        <li><a href="#visi-misi" class="hover:text-white transition">Visi & Misi</a></li>
+                        <li><a href="#program" class="hover:text-white transition">Program</a></li>
+                        @if(isset($activities) && $activities->isNotEmpty())
+                            <li><a href="#kegiatan" class="hover:text-white transition">Kegiatan</a></li>
+                        @endif
+                        <li><a href="#kolaborasi" class="hover:text-white transition">Kolaborasi</a></li>
+                        <li><a href="#tim" class="hover:text-white transition">Tim Kami</a></li>
+                    </ul>
+                </div>
+
+                {{-- Kolom 3: Fokus Program --}}
+                <div class="md:col-span-3 space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-blue-200">Program Utama</h4>
+                    <ul class="space-y-2.5 text-sm text-blue-100">
+                        <li><a href="#program" class="hover:text-white transition">Workshop Sekolah (SMA/SMK)</a></li>
+                        <li><a href="#program" class="hover:text-white transition">Workshop Forum Remaja</a></li>
+                        <li><a href="#kolaborasi" class="hover:text-white transition">Kolaborasi Mitra & Institusi</a></li>
+                        <li>
+                            @auth
+                                <a href="{{ route('dashboard') }}" class="inline-flex items-center gap-1 text-white font-medium hover:underline">
+                                    Portal Internal Pengurus &rarr;
+                                </a>
+                            @else
+                                <a href="{{ route('login') }}" class="inline-flex items-center gap-1 text-white font-medium hover:underline">
+                                    Portal Internal Pengurus &rarr;
+                                </a>
+                            @endauth
+                        </li>
+                    </ul>
+                </div>
+
+                {{-- Kolom 4: Kontak & Sosial Media --}}
+                <div class="md:col-span-2 space-y-3">
+                    <h4 class="text-xs font-bold uppercase tracking-wider text-blue-200">Hubungi Kami</h4>
+                    <ul class="space-y-2.5 text-sm text-blue-100">
+                        <li>
+                            <span class="block text-xs text-blue-300">Instagram</span>
+                            <a href="https://instagram.com/dgrow.in" target="_blank" rel="noopener noreferrer" class="font-medium text-white hover:underline">
+                                @dgrow.in
+                            </a>
+                        </li>
+                        <li>
+                            <span class="block text-xs text-blue-300">Email Resmi</span>
+                            <a href="mailto:dgrowcommunity@gmail.com" class="font-medium text-white hover:underline break-all">
+                                dgrowcommunity@gmail.com
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+
             </div>
 
-            {{-- Kolom 2: Navigasi --}}
-            <div class="md:col-span-2 space-y-3">
-                <h4 class="text-xs font-bold uppercase tracking-wider text-blue-200">Navigasi</h4>
-                <ul class="space-y-2.5 text-sm text-blue-100">
-                    <li><a href="#tentang" class="hover:text-white transition">Tentang Kami</a></li>
-                    <li><a href="#visi-misi" class="hover:text-white transition">Visi & Misi</a></li>
-                    <li><a href="#program" class="hover:text-white transition">Program</a></li>
-                    <li><a href="#kolaborasi" class="hover:text-white transition">Kolaborasi</a></li>
-                    <li><a href="#tim" class="hover:text-white transition">Tim Kami</a></li>
-                </ul>
+            {{-- Baris Bawah: Copyright --}}
+            <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-blue-200/80">
+                <p>&copy; {{ date('Y') }} DGROW Community. All rights reserved.</p>
+                <p>Digital Growth — Empowering Youth Potential.</p>
             </div>
-
-            {{-- Kolom 3: Fokus Program --}}
-            <div class="md:col-span-3 space-y-3">
-                <h4 class="text-xs font-bold uppercase tracking-wider text-blue-200">Program Utama</h4>
-                <ul class="space-y-2.5 text-sm text-blue-100">
-                    <li><a href="#program" class="hover:text-white transition">Workshop Sekolah (SMA/SMK)</a></li>
-                    <li><a href="#program" class="hover:text-white transition">Workshop Forum Remaja</a></li>
-                    <li><a href="#kolaborasi" class="hover:text-white transition">Kolaborasi Mitra & Institusi</a></li>
-                    <li>
-                        <a href="{{ route('login') }}" class="inline-flex items-center gap-1 text-white font-medium hover:underline">
-                            Portal Internal Pengurus &rarr;
-                        </a>
-                    </li>
-                </ul>
-            </div>
-
-            {{-- Kolom 4: Kontak & Sosial Media --}}
-            <div class="md:col-span-2 space-y-3">
-                <h4 class="text-xs font-bold uppercase tracking-wider text-blue-200">Hubungi Kami</h4>
-                <ul class="space-y-2.5 text-sm text-blue-100">
-                    <li>
-                        <span class="block text-xs text-blue-300">Instagram</span>
-                        <a href="https://instagram.com/dgrow.in" target="_blank" rel="noopener noreferrer" class="font-medium text-white hover:underline">
-                            @dgrow.in
-                        </a>
-                    </li>
-                    <li>
-                        <span class="block text-xs text-blue-300">Email Resmi</span>
-                        <a href="mailto:dgrowcommunity@gmail.com" class="font-medium text-white hover:underline break-all">
-                            dgrowcommunity@gmail.com
-                        </a>
-                    </li>
-                </ul>
-            </div>
-
         </div>
-
-        {{-- Baris Bawah: Copyright --}}
-        <div class="pt-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-blue-200/80">
-            <p>&copy; {{ date('Y') }} DGROW Community. All rights reserved.</p>
-            <p>Digital Growth — Empowering Youth Potential.</p>
-        </div>
-    </div>
-</footer>
+    </footer>
 
 </body>
 </html>

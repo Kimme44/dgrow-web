@@ -12,7 +12,11 @@
         </div>
     </x-slot>
 
-    <div class="py-8">
+    <div x-data="{
+            isResetOpen: false,
+            resetTarget: { id: '', name: '' }
+         }"
+         class="py-8">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
 
             @if(session('success'))
@@ -107,14 +111,25 @@
                                 </td>
                                 <td class="py-3.5 px-6 text-right">
                                     @if(auth()->id() !== $user->id)
-                                        <form action="{{ route('users.destroy', $user) }}" method="POST"
-                                              onsubmit="return confirm('Hapus akun {{ $user->name }}?')">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="text-xs font-semibold text-red-600 hover:underline">
-                                                Hapus
+                                        <div class="inline-flex items-center justify-end gap-3">
+                                            <button type="button"
+                                                    @click="
+                                                        resetTarget = {{ Js::from(['id' => $user->id, 'name' => $user->name]) }};
+                                                        isResetOpen = true;
+                                                    "
+                                                    class="text-xs font-semibold text-[#082454] hover:underline">
+                                                Reset Password
                                             </button>
-                                        </form>
+
+                                            <form action="{{ route('users.destroy', $user) }}" method="POST"
+                                                  onsubmit="return confirm('Hapus akun {{ $user->name }}?')">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="text-xs font-semibold text-red-600 hover:underline">
+                                                    Hapus
+                                                </button>
+                                            </form>
+                                        </div>
                                     @else
                                         <span class="text-xs text-slate-400">Akun Aktif</span>
                                     @endif
@@ -123,6 +138,42 @@
                         @endforeach
                     </tbody>
                 </table>
+            </div>
+
+            {{-- Modal Reset Password Pengurus --}}
+            <div x-show="isResetOpen" style="display: none;"
+                 class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 px-4">
+                <div @click.away="isResetOpen = false" class="bg-white w-full max-w-md rounded-2xl border border-slate-200 p-6 shadow-xl">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <h3 class="font-bold text-base text-[#082454]">
+                            Reset Password: <span x-text="resetTarget.name"></span>
+                        </h3>
+                        <button type="button" @click="isResetOpen = false" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+                    </div>
+
+                    <form x-bind:action="'/users/' + resetTarget.id + '/reset-password'" method="POST" class="mt-4 space-y-4">
+                        @csrf
+                        @method('PATCH')
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-700 mb-1">Password Baru (Minimal 6 karakter) *</label>
+                            <input type="text" name="new_password" required minlength="6"
+                                   placeholder="Masukkan password baru pengurus"
+                                   class="w-full rounded-lg border-slate-300 text-sm focus:border-[#082454] focus:ring-[#082454]">
+                        </div>
+
+                        <div class="flex justify-end gap-3 pt-2">
+                            <button type="button" @click="isResetOpen = false"
+                                    class="px-4 py-2 rounded-lg border border-slate-300 text-sm font-medium text-slate-700 hover:bg-slate-50">
+                                Batal
+                            </button>
+                            <button type="submit"
+                                    class="px-5 py-2 rounded-lg bg-[#082454] text-white text-sm font-semibold hover:bg-[#0d357a]">
+                                Simpan Password
+                            </button>
+                        </div>
+                    </form>
+                </div>
             </div>
 
         </div>

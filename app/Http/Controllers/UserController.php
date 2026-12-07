@@ -5,28 +5,24 @@ namespace App\Http\Controllers;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class UserController extends Controller
 {
-    public const DIVISIONS = [
-        'CEO',
-        'COO',
-        'CAO',
-        'CFO',
-        'Event Department',
-        'Facilities Department',
-        'Communication Department',
-        'Social Media Specialist',
-        'Creative & Documentation Department',
-    ];
-
     public function index()
     {
         abort_if(auth()->user()->role !== 'admin', 403);
 
         return view('users.index', [
-            'users' => User::orderByRaw("FIELD(role, 'admin', 'member')")->latest()->get(),
-            'divisions' => self::DIVISIONS,
+            'users' => User::orderBy('role', 'asc')->orderBy('name', 'asc')->get(),
+            'divisions' => [
+                'Core Team (CEO/COO/CAO/CFO)',
+                'Event Department',
+                'Facilities Department',
+                'Communication Department',
+                'Social Media Specialist',
+                'Creative & Documentation Department',
+            ],
         ]);
     }
 
@@ -35,11 +31,11 @@ class UserController extends Controller
         abort_if(auth()->user()->role !== 'admin', 403);
 
         $validated = $request->validate([
-            'name' => 'required|string|max:100',
-            'email' => 'required|email|unique:users,email',
-            'division' => 'required|string|max:100',
-            'role' => 'required|in:admin,member',
-            'password' => 'required|string|min:6',
+            'name' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'string', 'lowercase', 'email', 'max:255', Rule::unique('users', 'email')],
+            'division' => ['nullable', 'string', 'max:100'],
+            'role' => ['required', Rule::in(['admin', 'member'])],
+            'password' => ['required', 'string', 'min:6'],
         ]);
 
         User::create([
@@ -50,15 +46,34 @@ class UserController extends Controller
             'password' => Hash::make($validated['password']),
         ]);
 
-        return back()->with('success', 'Akun pengurus berhasil dibuat.');
+        return back()->with('success', 'Akun pengurus baru berhasil dibuat.');
+    }
+
+    public function resetPassword(Request $request, User $user)
+    {
+        abort_if(auth()->user()->role !== 'admin', 403);
+
+        $validated = $request->validate([
+            'new_password' => ['required', 'string', 'min:6'],
+        ]);
+
+        $user->update([
+            'password' => Hash::make($validated['new_password']),
+        ]);
+
+        return back()->with('success', 'Password untuk ' . $user->name . ' berhasil diperbarui.');
     }
 
     public function destroy(User $user)
     {
         abort_if(auth()->user()->role !== 'admin', 403);
-        abort_if(auth()->id() === $user->id, 403, 'Tidak dapat menghapus akun sendiri.');
+
+        if ($user->id === auth()->id()) {
+            return back()->withErrors(['user' => 'Tidak dapat menghapus akun yang sedang digunakan.']);
+        }
 
         $user->delete();
+
         return back()->with('success', 'Akun pengurus berhasil dihapus.');
     }
 }
