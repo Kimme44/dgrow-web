@@ -271,7 +271,7 @@
                         <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden flex flex-col justify-between hover:border-[#082454]/40 transition">
                             <div>
                                 <div class="aspect-video w-full bg-slate-100 overflow-hidden">
-                                    <img src="{{ asset($activity->photo) }}"
+                                    <img src="{{ {{ str_starts_with($activity->photo, 'http') ? $activity->photo : asset($activity->photo) }} }}"
                                          alt="{{ $activity->title }}"
                                          class="w-full h-full object-cover hover:scale-105 transition duration-300">
                                 </div>

@@ -4,19 +4,20 @@ namespace App\Http\Controllers;
 
 use App\Models\Activity;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
 class ActivityController extends Controller
 {
     public function index()
     {
-    abort_if(auth()->user()->role !== 'admin', 403);
+        abort_if(auth()->user()->role !== 'admin', 403);
 
-    return view('activities.index', [
-        'activities' => Activity::orderBy('event_date', 'desc')->latest()->get(),
-        'announcements' => \App\Models\Announcement::latest()->get(),
-        'categories' => Activity::CATEGORIES,
-    ]);
+        return view('activities.index', [
+            'activities' => Activity::orderBy('event_date', 'desc')->latest()->get(),
+            'announcements' => \App\Models\Announcement::latest()->get(),
+            'categories' => Activity::CATEGORIES,
+        ]);
     }
 
     public function store(Request $request)
@@ -34,7 +35,28 @@ class ActivityController extends Controller
 
         $file = $request->file('photo');
         $filename = time() . '_' . Str::slug($validated['title']) . '.' . $file->getClientOriginalExtension();
-        $file->move(public_path('uploads/activities'), $filename);
+
+        $supabaseUrl = rtrim((string) env('SUPABASE_URL'), '/');
+        $supabaseKey = (string) env('SUPABASE_SERVICE_KEY');
+
+        if ($supabaseUrl && $supabaseKey) {
+            $response = Http::withHeaders([
+                'Authorization' => 'Bearer ' . $supabaseKey,
+                'apikey' => $supabaseKey,
+            ])->withBody(
+                file_get_contents($file->getRealPath()),
+                $file->getMimeType()
+            )->post("{$supabaseUrl}/storage/v1/object/activities/{$filename}");
+
+            if ($response->failed()) {
+                return back()->withErrors(['photo' => 'Gagal mengunggah foto ke Supabase Storage.']);
+            }
+
+            $photoPath = "{$supabaseUrl}/storage/v1/object/public/activities/{$filename}";
+        } else {
+            $file->move(public_path('uploads/activities'), $filename);
+            $photoPath = 'uploads/activities/' . $filename;
+        }
 
         Activity::create([
             'title' => $validated['title'],
@@ -42,7 +64,7 @@ class ActivityController extends Controller
             'location' => $validated['location'],
             'event_date' => $validated['event_date'],
             'description' => $validated['description'],
-            'photo' => 'uploads/activities/' . $filename,
+            'photo' => $photoPath,
             'user_id' => auth()->id(),
         ]);
 
@@ -53,9 +75,20 @@ class ActivityController extends Controller
     {
         abort_if(auth()->user()->role !== 'admin', 403);
 
-        $fullPath = public_path($activity->photo);
-        if (file_exists($fullPath)) {
-            @unlink($fullPath);
+        $supabaseUrl = rtrim((string) env('SUPABASE_URL'), '/');
+        $supabaseKey = (string) env('SUPABASE_SERVICE_KEY');
+
+        if (str_starts_with($activity->photo, 'http') && $supabaseUrl && $supabaseKey) {
+            $filename = basename(parse_url($activity->photo, PHP_URL_PATH));
+            Http::withHeaders([
+                'Authorization' => 'Bearer ' . $supabaseKey,
+                'apikey' => $supabaseKey,
+            ])->delete("{$supabaseUrl}/storage/v1/object/activities/{$filename}");
+        } else {
+            $fullPath = public_path($activity->photo);
+            if (file_exists($fullPath)) {
+                @unlink($fullPath);
+            }
         }
 
         $activity->delete();
